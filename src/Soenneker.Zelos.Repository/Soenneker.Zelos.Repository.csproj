@@ -47,8 +47,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Soenneker.Documents.Document" Version="11.0.2783" />
-        <PackageReference Include="Soenneker.Dtos.IdNamePair" Version="11.0.755" />
+        <PackageReference Include="Soenneker.Documents.Document" Version="11.0.2784" />
+        <PackageReference Include="Soenneker.Dtos.IdNamePair" Version="11.0.757" />
         <PackageReference Include="Soenneker.Utils.Method" Version="11.0.480" />
         <PackageReference Include="Soenneker.Zelos.Container.Util" Version="4.0.620" />
     </ItemGroup>
