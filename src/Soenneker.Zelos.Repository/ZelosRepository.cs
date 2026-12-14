@@ -28,6 +28,12 @@ public class ZelosRepository<TDocument> : IZelosRepository<TDocument> where TDoc
 
     private readonly JsonSerializerOptions _jsonOptions;
 
+    private JsonTypeInfo<TDocument>? _documentTypeInfo;
+
+    private JsonTypeInfo<TDocument> DocumentTypeInfo => _jsonOptions.IsReadOnly
+        ? _documentTypeInfo ??= GetJsonTypeInfo<TDocument>()
+        : GetJsonTypeInfo<TDocument>();
+
     private JsonTypeInfo<TJson> GetJsonTypeInfo<TJson>() =>
         (JsonTypeInfo<TJson>)_jsonOptions.GetTypeInfo(typeof(TJson));
 
@@ -90,7 +96,7 @@ public class ZelosRepository<TDocument> : IZelosRepository<TDocument> where TDoc
         if (item == null)
             return null;
 
-        return JsonUtil.Deserialize(item, GetJsonTypeInfo<TDocument>());
+        return JsonUtil.Deserialize(item, DocumentTypeInfo);
     }
 
     public async ValueTask<List<TDocument>?> GetAll(CancellationToken cancellationToken = default)
@@ -107,7 +113,7 @@ public class ZelosRepository<TDocument> : IZelosRepository<TDocument> where TDoc
         for (var i = 0; i < items.Count; i++)
         {
             string item = items[i];
-            var document = JsonUtil.Deserialize(item, GetJsonTypeInfo<TDocument>());
+            var document = JsonUtil.Deserialize(item, DocumentTypeInfo);
 
             if (document != null)
                 list.Add(document);
@@ -125,13 +131,13 @@ public class ZelosRepository<TDocument> : IZelosRepository<TDocument> where TDoc
     {
         if (_log && Logger.IsEnabled(LogLevel.Debug))
         {
-            string? serialized = JsonUtil.Serialize(document, GetJsonTypeInfo<TDocument>());
+            string? serialized = JsonUtil.Serialize(document, DocumentTypeInfo);
             Logger.LogDebug("-- ZELOS: {method} ({type}): {document}", MethodUtil.Get(), typeof(TDocument).Name, serialized);
         }
 
         IZelosContainer container = await _zelosContainerUtil.Get(DatabaseFilePath, ContainerName, cancellationToken).NoSync();
 
-        string? docSerialized = JsonUtil.Serialize(document, GetJsonTypeInfo<TDocument>());
+        string? docSerialized = JsonUtil.Serialize(document, DocumentTypeInfo);
 
         if (docSerialized == null)
             throw new Exception("Failed to serialize document");
@@ -152,7 +158,7 @@ public class ZelosRepository<TDocument> : IZelosRepository<TDocument> where TDoc
 
         foreach (TDocument document in documents)
         {
-            string? docSerialized = JsonUtil.Serialize(document, GetJsonTypeInfo<TDocument>());
+            string? docSerialized = JsonUtil.Serialize(document, DocumentTypeInfo);
 
             if (docSerialized == null)
                 throw new Exception("Failed to serialize document");
@@ -167,13 +173,13 @@ public class ZelosRepository<TDocument> : IZelosRepository<TDocument> where TDoc
     {
         if (_log && Logger.IsEnabled(LogLevel.Debug))
         {
-            string? serialized = JsonUtil.Serialize(document, GetJsonTypeInfo<TDocument>());
+            string? serialized = JsonUtil.Serialize(document, DocumentTypeInfo);
             Logger.LogDebug("-- ZELOS: {method} ({type}): {document}", MethodUtil.Get(), typeof(TDocument).Name, serialized);
         }
 
         IZelosContainer container = await _zelosContainerUtil.Get(DatabaseFilePath, ContainerName, cancellationToken).NoSync();
 
-        string? docSerialized = JsonUtil.Serialize(document, GetJsonTypeInfo<TDocument>());
+        string? docSerialized = JsonUtil.Serialize(document, DocumentTypeInfo);
 
         if (docSerialized == null)
             throw new Exception("Failed to serialize document");
@@ -195,7 +201,7 @@ public class ZelosRepository<TDocument> : IZelosRepository<TDocument> where TDoc
         for (var i = 0; i < documents.Count; i++)
         {
             TDocument document = documents[i];
-            string? docSerialized = JsonUtil.Serialize(document, GetJsonTypeInfo<TDocument>());
+            string? docSerialized = JsonUtil.Serialize(document, DocumentTypeInfo);
 
             if (docSerialized == null)
                 throw new Exception("Failed to serialize document");
