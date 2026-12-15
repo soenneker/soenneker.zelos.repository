@@ -43,9 +43,9 @@ public class ZelosRepository<TDocument> : IZelosRepository<TDocument> where TDoc
 
     private readonly bool _log;
 
-    protected string ContainerName { get; set; }
+    protected string ContainerName { get; set; } = string.Empty;
 
-    protected string DatabaseFilePath { get; set; }
+    protected string DatabaseFilePath { get; set; } = string.Empty;
 
     [RequiresUnreferencedCode("The legacy serializer uses reflection. Supply a generated JsonSerializerContext instead.")]
     [RequiresDynamicCode("The legacy serializer may require runtime code generation. Supply a generated JsonSerializerContext instead.")]
@@ -142,7 +142,7 @@ public class ZelosRepository<TDocument> : IZelosRepository<TDocument> where TDoc
         if (docSerialized == null)
             throw new Exception("Failed to serialize document");
 
-        _ = await container.AddItem(document.Id, docSerialized, cancellationToken).NoSync();
+        _ = await container.AddItem(document.Id ?? throw new System.ArgumentException("Document ID is required", nameof(document)), docSerialized, cancellationToken).NoSync();
 
         return document.Id;
     }
@@ -163,7 +163,7 @@ public class ZelosRepository<TDocument> : IZelosRepository<TDocument> where TDoc
             if (docSerialized == null)
                 throw new Exception("Failed to serialize document");
 
-            _ = await container.AddItem(document.Id, docSerialized, cancellationToken).NoSync();
+            _ = await container.AddItem(document.Id ?? throw new System.ArgumentException("Document ID is required", nameof(document)), docSerialized, cancellationToken).NoSync();
         }
 
         return documents;
@@ -184,7 +184,7 @@ public class ZelosRepository<TDocument> : IZelosRepository<TDocument> where TDoc
         if (docSerialized == null)
             throw new Exception("Failed to serialize document");
 
-        _ = await container.UpdateItem(document.Id, docSerialized, cancellationToken).NoSync();
+        _ = await container.UpdateItem(document.Id ?? throw new System.ArgumentException("Document ID is required", nameof(document)), docSerialized, cancellationToken).NoSync();
 
         return document.Id;
     }
@@ -206,7 +206,7 @@ public class ZelosRepository<TDocument> : IZelosRepository<TDocument> where TDoc
             if (docSerialized == null)
                 throw new Exception("Failed to serialize document");
 
-            _ = await container.UpdateItem(document.Id, docSerialized, cancellationToken).NoSync();
+            _ = await container.UpdateItem(document.Id ?? throw new System.ArgumentException("Document ID is required", nameof(document)), docSerialized, cancellationToken).NoSync();
         }
 
         return documents;
