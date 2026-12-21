@@ -26,6 +26,15 @@ namespace Soenneker.Zelos.Repository;
 public class ZelosRepository<TDocument> : IZelosRepository<TDocument> where TDocument : Document
 {
 
+    private static readonly Action<ILogger, string, string, Exception?> _queryLog =
+        LoggerMessage.Define<string, string>(LogLevel.Debug, default, "-- ZELOS: {method} ({type})");
+    private static readonly Action<ILogger, string, string, string, Exception?> _readLog =
+        LoggerMessage.Define<string, string, string>(LogLevel.Debug, default, "-- ZELOS: {method} ({type}): {id}");
+    private static readonly Action<ILogger, string, string, string?, Exception?> _writeLog =
+        LoggerMessage.Define<string, string, string?>(LogLevel.Debug, default, "-- ZELOS: {method} ({type}): {document}");
+    private static readonly Action<ILogger, string, string, Exception?> _batchLog =
+        LoggerMessage.Define<string, string>(LogLevel.Debug, default, "-- COSMOS: {method} ({type})");
+
     private readonly JsonSerializerOptions _jsonOptions;
 
     private JsonTypeInfo<TDocument>? _documentTypeInfo;
@@ -78,7 +87,7 @@ public class ZelosRepository<TDocument> : IZelosRepository<TDocument> where TDoc
     public List<T> GetItems<T>(IQueryable<T> queryable)
     {
         if (_log && Logger.IsEnabled(LogLevel.Debug))
-            Logger.LogDebug("-- ZELOS: {method} ({type})", MethodUtil.Get(), typeof(T).Name);
+            _queryLog(Logger, MethodUtil.Get(), typeof(T).Name, null);
 
         // We're just materializing it here because the IQueryable has already been built via the container
         return queryable.ToList();
@@ -87,7 +96,7 @@ public class ZelosRepository<TDocument> : IZelosRepository<TDocument> where TDoc
     public async ValueTask<TDocument?> GetItem(string id, CancellationToken cancellationToken = default)
     {
         if (_log && Logger.IsEnabled(LogLevel.Debug))
-            Logger.LogDebug("-- ZELOS: {method} ({type}): {id}", MethodUtil.Get(), typeof(TDocument).Name, id);
+            _readLog(Logger, MethodUtil.Get(), typeof(TDocument).Name, id, null);
 
         IZelosContainer container = await _zelosContainerUtil.Get(DatabaseFilePath, ContainerName, cancellationToken).NoSync();
 
@@ -109,11 +118,12 @@ public class ZelosRepository<TDocument> : IZelosRepository<TDocument> where TDoc
             return null;
 
         var list = new List<TDocument>(items.Count);
+        JsonTypeInfo<TDocument> typeInfo = DocumentTypeInfo;
 
         for (var i = 0; i < items.Count; i++)
         {
             string item = items[i];
-            var document = JsonUtil.Deserialize(item, DocumentTypeInfo);
+            var document = JsonUtil.Deserialize(item, typeInfo);
 
             if (document != null)
                 list.Add(document);
@@ -129,15 +139,11 @@ public class ZelosRepository<TDocument> : IZelosRepository<TDocument> where TDoc
 
     public virtual async ValueTask<string> AddItem(TDocument document, CancellationToken cancellationToken = default)
     {
-        if (_log && Logger.IsEnabled(LogLevel.Debug))
-        {
-            string? serialized = JsonUtil.Serialize(document, DocumentTypeInfo);
-            Logger.LogDebug("-- ZELOS: {method} ({type}): {document}", MethodUtil.Get(), typeof(TDocument).Name, serialized);
-        }
-
         IZelosContainer container = await _zelosContainerUtil.Get(DatabaseFilePath, ContainerName, cancellationToken).NoSync();
 
         string? docSerialized = JsonUtil.Serialize(document, DocumentTypeInfo);
+        if (_log && Logger.IsEnabled(LogLevel.Debug))
+            _writeLog(Logger, MethodUtil.Get(), typeof(TDocument).Name, docSerialized, null);
 
         if (docSerialized == null)
             throw new Exception("Failed to serialize document");
@@ -151,14 +157,18 @@ public class ZelosRepository<TDocument> : IZelosRepository<TDocument> where TDoc
     {
         if (_log && Logger.IsEnabled(LogLevel.Debug))
         {
-            Logger.LogDebug("-- COSMOS: {method} ({type})", MethodUtil.Get(), typeof(TDocument).Name);
+            _batchLog(Logger, MethodUtil.Get(), typeof(TDocument).Name, null);
         }
 
         IZelosContainer container = await _zelosContainerUtil.Get(DatabaseFilePath, ContainerName, cancellationToken).NoSync();
 
+        if (documents.Count == 0)
+            return documents;
+
+        JsonTypeInfo<TDocument> typeInfo = DocumentTypeInfo;
         foreach (TDocument document in documents)
         {
-            string? docSerialized = JsonUtil.Serialize(document, DocumentTypeInfo);
+            string? docSerialized = JsonUtil.Serialize(document, typeInfo);
 
             if (docSerialized == null)
                 throw new Exception("Failed to serialize document");
@@ -171,15 +181,11 @@ public class ZelosRepository<TDocument> : IZelosRepository<TDocument> where TDoc
 
     public virtual async ValueTask<string> UpdateItem(TDocument document, CancellationToken cancellationToken = default)
     {
-        if (_log && Logger.IsEnabled(LogLevel.Debug))
-        {
-            string? serialized = JsonUtil.Serialize(document, DocumentTypeInfo);
-            Logger.LogDebug("-- ZELOS: {method} ({type}): {document}", MethodUtil.Get(), typeof(TDocument).Name, serialized);
-        }
-
         IZelosContainer container = await _zelosContainerUtil.Get(DatabaseFilePath, ContainerName, cancellationToken).NoSync();
 
         string? docSerialized = JsonUtil.Serialize(document, DocumentTypeInfo);
+        if (_log && Logger.IsEnabled(LogLevel.Debug))
+            _writeLog(Logger, MethodUtil.Get(), typeof(TDocument).Name, docSerialized, null);
 
         if (docSerialized == null)
             throw new Exception("Failed to serialize document");
@@ -193,15 +199,19 @@ public class ZelosRepository<TDocument> : IZelosRepository<TDocument> where TDoc
     {
         if (_log && Logger.IsEnabled(LogLevel.Debug))
         {
-            Logger.LogDebug("-- COSMOS: {method} ({type})", MethodUtil.Get(), typeof(TDocument).Name);
+            _batchLog(Logger, MethodUtil.Get(), typeof(TDocument).Name, null);
         }
 
         IZelosContainer container = await _zelosContainerUtil.Get(DatabaseFilePath, ContainerName, cancellationToken).NoSync();
 
+        if (documents.Count == 0)
+            return documents;
+
+        JsonTypeInfo<TDocument> typeInfo = DocumentTypeInfo;
         for (var i = 0; i < documents.Count; i++)
         {
             TDocument document = documents[i];
-            string? docSerialized = JsonUtil.Serialize(document, DocumentTypeInfo);
+            string? docSerialized = JsonUtil.Serialize(document, typeInfo);
 
             if (docSerialized == null)
                 throw new Exception("Failed to serialize document");
