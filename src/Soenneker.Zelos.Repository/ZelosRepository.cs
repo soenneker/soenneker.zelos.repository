@@ -26,6 +26,9 @@ namespace Soenneker.Zelos.Repository;
 public class ZelosRepository<TDocument> : IZelosRepository<TDocument> where TDocument : Document
 {
 
+    private static readonly Action<ILogger, string, string, Exception?> _deleteAllLog =
+        LoggerMessage.Define<string, string>(LogLevel.Warning, default, "-- ZELOS: {method} ({type}) ");
+
     private static readonly Action<ILogger, string, string, Exception?> _queryLog =
         LoggerMessage.Define<string, string>(LogLevel.Debug, default, "-- ZELOS: {method} ({type})");
     private static readonly Action<ILogger, string, string, string, Exception?> _readLog =
@@ -231,7 +234,7 @@ public class ZelosRepository<TDocument> : IZelosRepository<TDocument> where TDoc
 
     public virtual async ValueTask DeleteAll(CancellationToken cancellationToken = default)
     {
-        Logger.LogWarning("-- ZELOS: {method} ({type}) ", MethodUtil.Get(), typeof(TDocument).Name);
+        _deleteAllLog(Logger, MethodUtil.Get(), typeof(TDocument).Name, null);
 
         IZelosContainer container = await _zelosContainerUtil.Get(DatabaseFilePath, ContainerName, cancellationToken).NoSync();
 
